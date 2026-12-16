@@ -104,6 +104,8 @@ class PandaDFU:
       uid_base = struct.unpack("H" * 6, bytes.fromhex(st))
       if mcu_type == McuType.H7:
         return binascii.hexlify(struct.pack("!HHH", uid_base[1] + uid_base[5], uid_base[0] + uid_base[4], uid_base[3])).upper().decode("utf-8")
+      if mcu_type == McuType.F4:
+        return binascii.hexlify(struct.pack("!HHH", uid_base[1] + uid_base[5], uid_base[0] + uid_base[4] + 0xA, uid_base[3])).upper().decode("utf-8")
     except struct.error:
       return None
 
@@ -123,8 +125,9 @@ class PandaDFU:
     # write bootstub
     self._handle.program(self._mcu_type.config.bootstub_address, code_bootstub)
 
-  def recover(self):
-    fn = os.path.join(FW_PATH, self._mcu_type.config.bootstub_fn)
+  def recover(self, fn=None):
+    if fn is None:
+      fn = os.path.join(FW_PATH, self._mcu_type.config.bootstub_fn)
     with open(fn, "rb") as f:
       code = f.read()
     self.program_bootstub(code)
